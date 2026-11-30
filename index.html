@@ -3782,6 +3782,7 @@ function buildSnowSection(snow, meta, itin, options) {
           +'</div>'
         :'')
 
+      +((r.avalancheDanger!==null&&r.avalancheDanger!==undefined&&r.avalancheDanger!==''||r.avalancheIssuer)?'<div style="padding:8px 14px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text-dim)"><strong>⚠ Avalanche bulletin:</strong> Level '+escapeDoHtml(String(r.avalancheDanger&&r.avalancheDanger.level||r.avalancheDanger||'—'))+(r.avalancheDangerLabel?' · '+escapeDoHtml(String(r.avalancheDangerLabel)):'')+(r.avalancheIssuer?' · '+escapeDoHtml(String(r.avalancheIssuer)):'')+(r.avalancheBulletinUrl?' <a href="'+r.avalancheBulletinUrl+'" target="_blank" rel="noopener" style="color:var(--frost);text-decoration:none">Official bulletin ↗</a>':'')+'</div>':'')
       +((r.depthSource||r.dataFreshness)?'<div style="padding:7px 14px;border-bottom:1px solid var(--border);font-size:10px;color:var(--text-muted)">'+(r.depthSource||'SnowSure')+(r.dataFreshness?' · '+r.dataFreshness:'')+'</div>':'')
       +((r.webcamUrl||r.trailMapUrl||r.snowSureUrl)?'<div style="display:flex;gap:8px;padding:9px 14px;flex-wrap:wrap">'
         +(r.webcamUrl?'<a href="'+r.webcamUrl+'" target="_blank" rel="noopener" style="color:var(--frost);font-size:10px;text-decoration:none">Webcam ↗</a>':'')
