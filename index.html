@@ -5150,6 +5150,13 @@ function renderDoLocalPlaces(result){
   }
   doLocalPlacesResult=result;
   var places=rankDoPlacesForContext(result.places||[],currentData,result);
+  var intelligenceEmpty=!currentData||!currentData.intelligence||!Array.isArray(currentData.intelligence.slots)||!currentData.intelligence.slots.some(function(slot){return slot&&slot.opportunity;});
+  if(intelligenceEmpty&&places.length&&!document.querySelector('.do-intelligence-block')){
+    var labels=["Audrey's pick for this stop",'Lower-effort option','Sheltered / social'];
+    var cards=places.slice(0,3).map(function(place,index){return '<article class="do-opportunity do-intelligence-opportunity"><div class="do-opportunity-status">'+labels[index]+'</div><div class="do-opportunity-title">'+escapeDoHtml(place.name||place.title||'Local option')+'</div><div class="do-opportunity-copy">A nearby option selected from Audrey’s local intelligence for this stop.</div><div class="do-opportunity-when">'+(place.distanceKm?escapeDoHtml(String(place.distanceKm)+' km away'):'local option')+'</div></article>';}).join('');
+    var host=document.querySelector('.do-local-section');
+    if(host){var block=document.createElement('div');block.className='do-intelligence-block';block.innerHTML='<div class="do-local-heading"><div class="do-ski-heading">Audrey’s context-aware picks</div><div class="do-opportunity-status">V1.2 ENGINE</div></div><div class="do-opportunities">'+cards+'</div>';host.parentNode.insertBefore(block,host);}
+  }
   container.innerHTML=places.length?places.map(buildDoLocalPlace).join(''):'<div class="do-data-note"><strong>NOTHING STRONG ENOUGH YET</strong><br>Audrey found no well-supported local suggestions for this stop.</div>';
   var eventsSection=document.getElementById('do-local-events-section');
   var eventsContainer=document.getElementById('do-local-events');
