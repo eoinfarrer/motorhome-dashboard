@@ -4957,7 +4957,8 @@ function buildDoIntelligenceOpportunities(d){
   var cards=chosen.map(function(slot){
     var item=slot.opportunity,score=isFinite(Number(item.score))?Math.round(Number(item.score)):null;
     var confidence=isFinite(Number(item.confidence))?Math.round(Number(item.confidence)*100):null;
-    var meta=[item.effort&&item.effort!=='medium'?item.effort+' effort':'',item.distanceKm>0?item.distanceKm+' km away':'',score!==null?'fit '+score+'/100':'',confidence!==null?confidence+'% confidence':''].filter(Boolean).join(' · ');
+    var windowText=item.bestWindow&&item.bestWindow.start?'best window '+String(item.bestWindow.start).slice(11,16):'';
+    var meta=[item.effort&&item.effort!=='medium'?item.effort+' effort':'',item.distanceKm>0?item.distanceKm+' km away':'',windowText,score!==null?'fit '+score+'/100':'',confidence!==null?confidence+'% confidence':''].filter(Boolean).join(' · ');
     return '<article class="do-opportunity do-intelligence-opportunity">'
       +'<div class="do-opportunity-status">'+escapeDoHtml(slot.label||'Audrey suggestion')+'</div>'
       +'<div class="do-opportunity-title">'+escapeDoHtml(item.title||'Worthwhile option')+'</div>'
