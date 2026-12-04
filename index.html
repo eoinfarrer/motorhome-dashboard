@@ -4930,7 +4930,13 @@ function buildDoDayModeSwitch(){
 function buildDoOpportunities(d){
   var meta=d&&d.meta||{},snow=d&&d.snowStatus,resorts=snow&&snow.resorts?snow.resorts:[],skiTrip=isSkiTrip(d);
   var readiness=buildDoReadinessContext(d);
-  if(!skiTrip)return readiness+buildDoLocalOpportunities(false);
+  // v1.2 intelligence is additive and only takes over the non-ski summary
+  // when the backend has supplied ranked decisions. Existing local discovery
+  // remains below it, and the old path remains the fallback.
+  if(!skiTrip){
+    var intelligence=buildDoIntelligenceOpportunities(d);
+    return readiness+(intelligence||'')+buildDoLocalOpportunities(false);
+  }
   if(currentDoDayMode==='explore')return readiness+buildDoDayModeSwitch()+buildDoLocalOpportunities(true);
   if(!resorts.length)return readiness+buildDoDayModeSwitch()+'<div class="do-data-note"><strong>CHECK CONDITIONS</strong><br>Not enough current activity-specific data to rate an opportunity yet. Browse your saved routes or switch to Explore today for local ideas.</div>';
   var groupOrder={go:0,possible:1,check:2,'not-today':3};
@@ -4942,6 +4948,24 @@ function buildDoOpportunities(d){
   var heading=mode==='live'?'Where to ski today':mode==='season-watch'?'Season watch':'Ski trip outlook';
   return readiness+buildDoDayModeSwitch()+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
     +assessed.map(function(item){return buildDoSkiOpportunity(item.resort,item.index,item.decision);}).join('')+'</div>';
+}
+
+function buildDoIntelligenceOpportunities(d){
+  var intelligence=d&&d.intelligence,slots=intelligence&&Array.isArray(intelligence.slots)?intelligence.slots:[];
+  var chosen=slots.filter(function(slot){return slot&&slot.opportunity;});
+  if(!chosen.length)return'';
+  var cards=chosen.map(function(slot){
+    var item=slot.opportunity,score=isFinite(Number(item.score))?Math.round(Number(item.score)):null;
+    var confidence=isFinite(Number(item.confidence))?Math.round(Number(item.confidence)*100):null;
+    var meta=[item.effort&&item.effort!=='medium'?item.effort+' effort':'',item.distanceKm>0?item.distanceKm+' km away':'',score!==null?'fit '+score+'/100':'',confidence!==null?confidence+'% confidence':''].filter(Boolean).join(' · ');
+    return '<article class="do-opportunity do-intelligence-opportunity">'
+      +'<div class="do-opportunity-status">'+escapeDoHtml(slot.label||'Audrey suggestion')+'</div>'
+      +'<div class="do-opportunity-title">'+escapeDoHtml(item.title||'Worthwhile option')+'</div>'
+      +'<div class="do-opportunity-copy">'+escapeDoHtml(item.reason||'Fits the current trip context.')+'</div>'
+      +(meta?'<div class="do-opportunity-when">'+escapeDoHtml(meta)+'</div>':'')
+      +'</article>';
+  }).join('');
+  return '<div class="do-intelligence-block"><div class="do-local-heading"><div class="do-ski-heading">Audrey’s context-aware picks</div><div class="do-opportunity-status">V1.2 ENGINE</div></div><div class="do-opportunities">'+cards+'</div></div>';
 }
 
 function buildDoReadinessContext(d){
