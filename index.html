@@ -4930,12 +4930,13 @@ function buildDoDayModeSwitch(){
 function buildDoOpportunities(d){
   var meta=d&&d.meta||{},snow=d&&d.snowStatus,resorts=snow&&snow.resorts?snow.resorts:[],skiTrip=isSkiTrip(d);
   var readiness=buildDoReadinessContext(d);
+  var conditions=buildDoConditionsSummary(d);
   // v1.2 intelligence is additive and only takes over the non-ski summary
   // when the backend has supplied ranked decisions. Existing local discovery
   // remains below it, and the old path remains the fallback.
   if(!skiTrip){
     var intelligence=buildDoIntelligenceOpportunities(d);
-    return readiness+(intelligence||'')+buildDoLocalOpportunities(false);
+    return readiness+conditions+(intelligence||'')+buildDoLocalOpportunities(false);
   }
   if(currentDoDayMode==='explore')return readiness+buildDoDayModeSwitch()+buildDoLocalOpportunities(true);
   if(!resorts.length)return readiness+buildDoDayModeSwitch()+'<div class="do-data-note"><strong>CHECK CONDITIONS</strong><br>Not enough current activity-specific data to rate an opportunity yet. Browse your saved routes or switch to Explore today for local ideas.</div>';
@@ -4946,8 +4947,21 @@ function buildDoOpportunities(d){
   assessed.sort(function(a,b){return groupOrder[a.decision.level]-groupOrder[b.decision.level]||a.index-b.index;});
   var mode=getSkiDisplayMode(meta,snow);
   var heading=mode==='live'?'Where to ski today':mode==='season-watch'?'Season watch':'Ski trip outlook';
-  return readiness+buildDoDayModeSwitch()+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
+  return readiness+conditions+buildDoDayModeSwitch()+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
     +assessed.map(function(item){return buildDoSkiOpportunity(item.resort,item.index,item.decision);}).join('')+'</div>';
+}
+
+function buildDoConditionsSummary(d){
+  var weather=Array.isArray(d&&d.weather)?d.weather:[],today=weather.find(function(row){return row&&row.isToday;})||weather[0]||{};
+  var readiness=d&&d.travellerContext||{},battery=Number(readiness.bodyBattery),score=50;
+  if(isFinite(battery))score=Math.round(battery*.65+35);
+  var rain=Number(today.precipMm)||0,wind=Number(today.gustKmh||today.windKmh)||0;
+  if(rain>3)score-=15;if(wind>35)score-=15;score=Math.max(0,Math.min(100,score));
+  var band=score>=70?'Good':score>=50?'Moderate':'Limited';
+  var best='';
+  var slots=d&&d.intelligence&&Array.isArray(d.intelligence.slots)?d.intelligence.slots:[];
+  slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
+  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+band+'</strong></div><div class="do-conditions-score">'+score+'/100</div>'+(best?'<div class="do-conditions-window">Best window today · '+escapeDoHtml(best)+'</div>':'<div class="do-conditions-window">Best window will appear when hourly forecast data is available.</div>')+'</div>';
 }
 
 function buildDoIntelligenceOpportunities(d){
