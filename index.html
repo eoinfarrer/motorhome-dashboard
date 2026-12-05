@@ -4958,10 +4958,12 @@ function buildDoConditionsSummary(d){
   var score=conditions&&isFinite(Number(conditions.score))?Math.round(Number(conditions.score)):null;
   var band=conditions&&conditions.band||'Awaiting conditions data';
   var best=conditions&&conditions.bestWindow&&conditions.bestWindow.start?String(conditions.bestWindow.start).slice(11,16):'';
+  var bestEnd=conditions&&conditions.bestWindow&&conditions.bestWindow.end?String(conditions.bestWindow.end).slice(11,16):'';
   var slots=d&&d.intelligence&&Array.isArray(d.intelligence.slots)?d.intelligence.slots:[];
   slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
   var reasons=conditions&&Array.isArray(conditions.rows)?conditions.rows.slice(0,4).map(function(row){return row.label;}).join(' · '):'';
-  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div><div class="do-conditions-score">'+(score===null?'—':score+'/100')+'</div><div class="do-conditions-window">'+escapeDoHtml(best?'Best window today · '+best:(reasons||'Conditions detail is not available yet.'))+'</div></div>';
+  var windowLabel=best?'Best window today · '+best+(bestEnd?'–'+bestEnd:'')+(conditions&&conditions.bestWindow.confidence?' · '+conditions.bestWindow.confidence+' confidence':''):(reasons||'Conditions detail is not available yet.');
+  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div><div class="do-conditions-score">'+(score===null?'—':score+'/100')+'</div><div class="do-conditions-window">'+escapeDoHtml(windowLabel)+'</div></div>';
 }
 
 function buildDoIntelligenceOpportunities(d){
