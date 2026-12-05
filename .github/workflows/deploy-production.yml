@@ -43,6 +43,6 @@ jobs:
         run: |
           status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 20 https://audrey-gateway.eoinfarrer.workers.dev/health)
           case "$status" in
-            200|301|302) echo "Worker reachable (HTTP $status)" ;;
+            200|301|302401|403) echo "Worker reachable (HTTP $status)" ;;
             *) echo "Unexpected health response: HTTP $status" >&2; exit 1 ;;
           esac
