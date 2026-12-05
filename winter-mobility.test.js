@@ -31,6 +31,7 @@ vm.runInContext([
   functionSource(frontend, 'buildDoLocalOpportunities'),
   functionSource(frontend, 'buildDoDayModeSwitch'),
   functionSource(frontend, 'buildDoReadinessContext'),
+  functionSource(frontend, 'buildDoConditionsSummary'),
   functionSource(frontend, 'applyDoReadinessToDecision'),
   functionSource(frontend, 'formatDoEventDate_'),
   functionSource(frontend, 'buildDoLocalEvent'),
