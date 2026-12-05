@@ -4954,15 +4954,14 @@ function buildDoOpportunities(d){
 
 function buildDoConditionsSummary(d){
   var weather=Array.isArray(d&&d.weather)?d.weather:[],today=weather.find(function(row){return row&&row.isToday;})||weather[0]||{};
-  var readiness=d&&d.travellerContext||{},battery=Number(readiness.bodyBattery),score=50;
-  if(isFinite(battery))score=Math.round(battery*.65+35);
-  var rain=Number(today.precipMm)||0,wind=Number(today.gustKmh||today.windKmh)||0;
-  if(rain>3)score-=15;if(wind>35)score-=15;score=Math.max(0,Math.min(100,score));
-  var band=score>=70?'Good':score>=50?'Moderate':'Limited';
+  var conditions=d&&d.intelligence&&d.intelligence.conditions||null;
+  var score=conditions&&isFinite(Number(conditions.score))?Math.round(Number(conditions.score)):null;
+  var band=conditions&&conditions.band||'Awaiting conditions data';
   var best='';
   var slots=d&&d.intelligence&&Array.isArray(d.intelligence.slots)?d.intelligence.slots:[];
   slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
-  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+band+'</strong></div><div class="do-conditions-score">'+score+'/100</div>'+(best?'<div class="do-conditions-window">Best window today · '+escapeDoHtml(best)+'</div>':'<div class="do-conditions-window">Best window will appear when hourly forecast data is available.</div>')+'</div>';
+  var reasons=conditions&&Array.isArray(conditions.rows)?conditions.rows.slice(0,4).map(function(row){return row.label;}).join(' · '):'';
+  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div><div class="do-conditions-score">'+(score===null?'—':score+'/100')+'</div><div class="do-conditions-window">'+escapeDoHtml(best?'Best window today · '+best:(reasons||'Conditions detail is not available yet.'))+'</div></div>';
 }
 
 function buildDoIntelligenceOpportunities(d){
