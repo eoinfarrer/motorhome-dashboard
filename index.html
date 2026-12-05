@@ -4958,7 +4958,7 @@ function buildDoConditionsSummary(d){
   var score=conditions&&isFinite(Number(conditions.score))?Math.round(Number(conditions.score)):null;
   var band=conditions&&conditions.band||'Awaiting conditions data';
   var best=conditions&&conditions.bestWindow&&conditions.bestWindow.start?String(conditions.bestWindow.start).slice(11,16):'';
-  var bestEnd=conditions&&conditions.bestWindow&&conditions.bestWindow.end?String(conditions.bestWindow.end).slice(11,16):'';
+  var bestEnd=conditions&&conditions.bestWindow&&conditions.bestWindow.end?String(conditions.bestWindow.end).indexOf('T')>=0?String(conditions.bestWindow.end).slice(11,16):String(conditions.bestWindow.end):'';
   var slots=d&&d.intelligence&&Array.isArray(d.intelligence.slots)?d.intelligence.slots:[];
   slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
   var reasons=conditions&&Array.isArray(conditions.rows)?conditions.rows.slice(0,4).map(function(row){return row.label;}).join(' · '):'';
