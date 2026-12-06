@@ -4963,7 +4963,7 @@ function buildDoConditionsSummary(d){
   slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
   var reasons=conditions&&Array.isArray(conditions.rows)?conditions.rows.slice(0,4).map(function(row){return row.label;}).join(' · '):'';
   var windowLabel=(reasons?reasons+' · ':'')+(best?'Best window today · '+best+(bestEnd?'–'+bestEnd:'')+(conditions&&conditions.bestWindow.confidence?' · '+conditions.bestWindow.confidence+' confidence':''):'Conditions detail is not available yet.');
-  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div><div class="do-conditions-score">'+(score===null?'—':score+'/100')+'</div><div class="do-conditions-window">'+escapeDoHtml(windowLabel)+'</div></div>';
+  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div><div class="do-conditions-window">'+escapeDoHtml(windowLabel)+'</div></div>';
 }
 
 function buildDoIntelligenceOpportunities(d){
@@ -5198,7 +5198,12 @@ function getDoWeatherForContext(d,result){
   var exact=rows.find(function(row){
     return target&&row.date===target&&(!label||String(row.location||'').toLowerCase().trim()===label);
   })||rows.find(function(row){return target&&row.date===target;});
-  return target?(exact||null):(rows.find(function(row){return row.isToday;})||null);
+  if(exact)return exact;
+  if(target&&rows.length){
+    var wanted=Date.parse(target+'T12:00:00');
+    return rows.slice().sort(function(a,b){return Math.abs(Date.parse(String(a.date)+'T12:00:00')-wanted)-Math.abs(Date.parse(String(b.date)+'T12:00:00')-wanted);})[0]||null;
+  }
+  return rows.find(function(row){return row.isToday;})||null;
 }
 
 function describeDoWeather(weather){
