@@ -3356,7 +3356,8 @@ function buildWeatherSection(weather,options){
       '';
   }
 
-    // Limit display to today + 3 days, or trip start + 3 days if PRE_TRIP
+  // Prefer the rolling window, but retain the next available trip forecast
+  // when the itinerary resumes beyond it.
   var now=new Date();now.setHours(0,0,0,0);
   var cutoff=new Date(now.getTime()+3*86400000);
   var filtered=weather.filter(function(w){
@@ -3373,6 +3374,15 @@ function buildWeatherSection(weather,options){
     });
     // Adjust day labels to be relative to trip start
     now=firstDate;
+  }
+  var beyondWindow=weather.filter(function(w){
+    var d=new Date(w.date+'T00:00:00');
+    return d>cutoff;
+  });
+  if(beyondWindow.length){
+    beyondWindow.slice(0,Math.max(0,4-filtered.length)).forEach(function(row){
+      if(!filtered.some(function(existing){return existing.date===row.date&&existing.location===row.location;}))filtered.push(row);
+    });
   }
   weather=filtered;
   if(!weather.length){
@@ -3418,7 +3428,7 @@ function buildWeatherSection(weather,options){
     });
   });
   body+='</div>';
-  return makeSection('weather','Weather','Today + 3 days','',body);
+  return makeSection('weather','Weather','Upcoming weather','',body);
 }
 
 // ── ITINERARY ─────────────────────────────────────────────────
