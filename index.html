@@ -703,7 +703,7 @@ body.trip-editor-open{overflow:hidden;}
   }
 }
 
-.do-conditions-summary{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:10px 0 13px;padding:10px 12px;border:1px solid rgba(203,184,143,.22);border-radius:11px;background:rgba(203,184,143,.08);color:#d8d5ca}.do-conditions-summary>div:first-child{display:flex;align-items:baseline;gap:10px}.do-conditions-summary strong{color:#f4f3ed;font:700 13px var(--ui)}.do-conditions-score{color:#d6a047;font:700 13px var(--mono);text-align:right}.do-conditions-window{grid-column:1/-1;color:#b9b9b1;font:10px var(--mono)}
+.do-conditions-summary{margin:10px 0 13px;padding:12px;border:1px solid rgba(203,184,143,.22);border-radius:11px;background:rgba(203,184,143,.08);color:#d8d5ca}.do-conditions-summary>div:first-child{display:flex;align-items:baseline;gap:10px}.do-conditions-summary strong{color:#f4f3ed;font:700 13px var(--ui)}.do-conditions-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:10px}.do-condition-metric{display:flex;justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font:10px var(--mono)}.do-condition-metric span:first-child{color:#b9b9b1}.do-condition-metric strong{color:#8ac59b;font-weight:700}.do-condition-metric.is-watch strong{color:#e2b161}.do-condition-metric.is-safety strong{color:#e18d80}.do-conditions-window{margin-top:9px;color:#b9b9b1;font:10px var(--mono)}.do-collapsible{margin-top:14px;border-top:1px solid rgba(255,255,255,.08)}.do-collapsible summary{padding:12px 0;color:#cbb88f;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;list-style:none}.do-collapsible summary::-webkit-details-marker{display:none}.do-collapsible summary::after{content:'＋';float:right;font-size:14px}.do-collapsible[open] summary::after{content:'−'}
 </style>
 <style>
 .vehicle-reference-title,.vehicle-reference-copy{display:block}
@@ -4928,8 +4928,8 @@ function buildDoLocalOpportunities(winterExplore){
     +'<div class="do-context-switch" role="group" aria-label="Place suggestions for itinerary stops">'
     +'<button class="do-context-button'+(currentDoPlaceContext==='now'?' is-active':'')+'" type="button" data-do-context="now" aria-pressed="'+(currentDoPlaceContext==='now')+'" onclick="setDoLocalContext(\'now\')">'+(winterExplore?'This stay':'This stop')+'</button>'
     +'<button class="do-context-button'+(currentDoPlaceContext==='next'?' is-active':'')+'" type="button" data-do-context="next" aria-pressed="'+(currentDoPlaceContext==='next')+'" onclick="setDoLocalContext(\'next\')">'+(winterExplore?'Next stay':'Next stop')+'</button></div>'
-    +'<div class="do-local-section" id="do-local-events-section" hidden><div class="do-local-section-title">Happening during your stay</div><div class="do-opportunities" id="do-local-events"></div></div>'
-    +'<div class="do-local-section"><div class="do-local-section-title">Places worth your time</div><div class="do-opportunities" id="do-local-opportunities"><div class="do-data-note"><strong>LOOKING NEARBY</strong><br>Finding '+(winterExplore?'food, sights, walks and useful non-ski ideas around this stay':'a balanced set of worthwhile places around this itinerary stop')+'.</div></div></div><div class="do-local-attribution" id="do-local-attribution"></div>';
+    +'<details class="do-collapsible" id="do-local-events-section" hidden><summary>Happening during your stay</summary><div class="do-opportunities" id="do-local-events"></div></details>'
+    +'<details class="do-collapsible"><summary>Places worth your time</summary><div class="do-opportunities" id="do-local-opportunities"><div class="do-data-note"><strong>LOOKING NEARBY</strong><br>Finding '+(winterExplore?'food, sights, walks and useful non-ski ideas around this stay':'a balanced set of worthwhile places around this itinerary stop')+'.</div></div><div class="do-local-attribution" id="do-local-attribution"></div></details>';
 }
 
 function buildDoDayModeSwitch(){
@@ -4972,8 +4972,9 @@ function buildDoConditionsSummary(d){
   var slots=d&&d.intelligence&&Array.isArray(d.intelligence.slots)?d.intelligence.slots:[];
   slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
   var reasons=conditions&&Array.isArray(conditions.rows)?conditions.rows.slice(0,4).map(function(row){return row.label;}).join(' · '):'';
+  var metrics=conditions&&Array.isArray(conditions.rows)?conditions.rows.map(function(row){var status=String(row.status||'Good');var cls=/safety/i.test(status)?'is-safety':/watch|caution/i.test(status)?'is-watch':'';return '<div class="do-condition-metric '+cls+'"><span>'+escapeDoHtml(row.label||'Condition')+'</span><strong>'+escapeDoHtml(status)+'</strong></div>';}).join(''):'';
   var windowLabel=(reasons?reasons+' · ':'')+(best?'Best window today · '+best+(bestEnd?'–'+bestEnd:'')+(conditions&&conditions.bestWindow.confidence?' · '+conditions.bestWindow.confidence+' confidence':''):'Conditions detail is not available yet.');
-  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div><div class="do-conditions-window">'+escapeDoHtml(windowLabel)+'</div></div>';
+  return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div>'+(metrics?'<div class="do-conditions-metrics">'+metrics+'</div>':'')+'<div class="do-conditions-window">'+escapeDoHtml(windowLabel)+'</div></div>';
 }
 
 function buildDoIntelligenceOpportunities(d){
