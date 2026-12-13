@@ -5741,10 +5741,14 @@ function getActivityCoordinates(d) {
   var meta = d.meta || {};
   var tripCoords = meta.currentLocationCoords;
   var vehicle = d.vehicle || {};
+  var itinerary = Array.isArray(d.itinerary) ? d.itinerary : [];
   var isFlight = meta.transportMode === 'flight' || (d.itinerary || []).some(function(row) {
     return (row.type || '').toUpperCase() === 'FLIGHT';
   });
   var validTrip = tripCoords && isFinite(Number(tripCoords.lat)) && isFinite(Number(tripCoords.lon));
+  var stop = itinerary.find(function(row){return row && row.isToday && isFinite(Number(row.lat)) && isFinite(Number(row.lng));})
+    || itinerary.find(function(row){return row && !row.isPast && isFinite(Number(row.lat)) && isFinite(Number(row.lng));});
+  if (stop) return {lat:Number(stop.lat),lon:Number(stop.lng),source:'itinerary-stop'};
   var validVehicle = isFinite(Number(vehicle.lat)) && isFinite(Number(vehicle.lon))
     && vehicle.lat !== null && vehicle.lat !== '' && vehicle.lon !== null && vehicle.lon !== '';
   if (isFlight && validTrip) return {lat:Number(tripCoords.lat),lon:Number(tripCoords.lon),source:'itinerary'};
