@@ -4921,8 +4921,11 @@ var currentDoDayMode = 'ski';
 // This is intentionally a thin decision-first layer. Detailed discovery,
 // parsing and analysis continue to use the existing activity builders below.
 function buildDoView(d){
+  d=applySkiSimulation(d);
   var scene=getDoScene(d);
+  var sim=skiSimulationScenario();
   return '<div class="do-experience" data-scene="'+scene.key+'" data-scene-time="'+scene.time+'" style="'+doSceneStyle(scene)+'"><div class="do-canvas">'
+    +(sim?'<div class="do-data-note" style="margin:0 0 10px;color:#e2b161"><strong>DEVELOPER SIMULATION</strong> · '+escapeDoHtml(sim.label)+'</div>':'')
     +'<div class="do-subview do-home'+(currentDoSubview==='home'?' is-active':'')+'">'
     +'<header class="do-head"><div class="do-eyebrow">Audrey · Do</div><div class="do-title">What\'s good today?</div><div class="do-subtitle">A clear view before you choose an activity.</div></header>'
     +'<div class="do-layout"><section class="do-briefing"><div class="do-section-label">Today\'s opportunities</div>'+buildDoOpportunities(d)+'</section>'
@@ -4932,6 +4935,14 @@ function buildDoView(d){
     +'<div class="do-subview do-route-panel"></div>'
     +'<div class="do-subview do-browse'+(currentDoSubview!=='home'?' is-active':'')+'"><header class="do-head"><button class="do-browse-back" type="button" onclick="showDoHome()">← Back to DO</button><div class="do-eyebrow">Audrey · Browse</div><div class="do-title">Browse routes</div><div class="do-subtitle">Saved routes, GPX and specialist conditions.</div></header><div class="do-browse-shell">'+buildActivitiesSection(d)+'</div></div>'
     +'</div></div></div>';
+}
+
+function skiSimulationScenario(){
+  try{var params=new URLSearchParams(location.search);if(params.get('audreyDev')!=='1')return null;var key=params.get('skiSim')||'';var scenarios={clear:{label:'Clear skies · excellent visibility · light winds'},snow:{label:'Heavy snowfall · poor visibility · strong winds'},closure:{label:'Mixed conditions · mountain pass closed'}};return scenarios[key]?{key:key,label:scenarios[key].label}:null;}catch(e){return null;}
+}
+function applySkiSimulation(data){
+  var sim=skiSimulationScenario();if(!sim||!data)return data;
+  var clone=Object.assign({},data),snow=Object.assign({},data.snowStatus||{}),resorts=(snow.resorts||[]).map(function(r,i){var resort=Object.assign({},r);if(sim.key==='clear'){resort.ssScore=Math.max(80,Number(r.ssScore)||80);resort.topWindKh=12;resort.statusLabel='Open · excellent visibility';}else if(sim.key==='snow'){resort.ssScore=Math.min(45,Number(r.ssScore)||45);resort.topWindKh=58;resort.ssTagline='Heavy snowfall and poor visibility; wait for a safer window.';}else{resort.ssScore=i===0?78:52;resort.topWindKh=i===0?18:38;resort.fitment=i===0?'Local roads open':'Mountain pass closed';}return resort;});snow.resorts=resorts;clone.snowStatus=snow;clone.intelligence=Object.assign({},data.intelligence||{}, {conditions:sim.key==='clear'?{band:'Excellent',score:88,bestWindow:{start:'2027-01-01T08:00:00',end:'2027-01-01T12:00:00',confidence:'high'}}:sim.key==='snow'?{band:'Caution',score:34,bestWindow:{start:'2027-01-01T13:00:00',end:'2027-01-01T15:00:00',confidence:'low'}}:{band:'Moderate',score:61,bestWindow:{start:'2027-01-01T09:00:00',end:'2027-01-01T11:00:00',confidence:'medium'}}});return clone;
 }
 
 // Audrey's European ski opportunity window runs from December through April.
