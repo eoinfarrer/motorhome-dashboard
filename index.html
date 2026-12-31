@@ -763,6 +763,7 @@ html[data-theme="light"] .trip-review-hero,html[data-theme="light"] .trip-review
 .storybook-ski-summary-copy{margin-top:18px;color:#b7b9b0;font-size:12px;line-height:1.55}
 </style>
 <style>.do-ski-day-plan{margin-top:11px;padding:12px 13px;border:1px solid rgba(142,196,213,.24);border-left:3px solid #8ec4d5;border-radius:12px;background:rgba(142,196,213,.07)}.do-ski-day-plan-label{color:#a9d3df;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-day-plan-title{margin-top:4px;color:#f4f3ed;font-family:var(--ui);font-size:15px;font-weight:700}.do-ski-day-plan-copy{margin-top:4px;color:#b7b9b0;font-size:11px;line-height:1.45}</style>
+<style>.do-ski-outlook{margin-top:11px;padding:12px 13px;border:1px solid rgba(203,184,143,.24);border-left:3px solid #cbb88f;border-radius:12px;background:rgba(203,184,143,.07)}.do-ski-outlook-label{color:#d8c79f;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-outlook-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);color:#c7c8c1;font-size:10px}.do-ski-outlook-row:first-of-type{margin-top:6px}.do-ski-outlook-day{color:#f4f3ed;font-weight:700}.do-ski-outlook-resort{color:#f4f3ed;font-family:var(--ui);font-size:12px;font-weight:700}.do-ski-outlook-note{color:#b7b9b0;font-size:9px}.do-ski-outlook-drive{color:#a9d3df;font-size:9px;text-align:right}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -5011,7 +5012,7 @@ function buildDoOpportunities(d){
   assessed.sort(function(a,b){return groupOrder[a.decision.level]-groupOrder[b.decision.level]||a.index-b.index;});
   var mode=getSkiDisplayMode(meta,snow);
   var heading=mode==='live'?'Where to ski today':mode==='season-watch'?'Season watch':'Ski trip outlook';
-  return readiness+conditions+buildDoDayModeSwitch()+buildSkiDayPlan(assessed,d)+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
+  return readiness+conditions+buildDoDayModeSwitch()+buildSkiDayPlan(assessed,d)+buildSkiOutlook(assessed,d)+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
     +assessed.map(function(item){return buildDoSkiOpportunity(item.resort,item.index,item.decision);}).join('')+'</div>';
 }
 
@@ -5614,6 +5615,15 @@ function buildSkiDayPlan(assessed,d){
   var end=conditions.bestWindow&&conditions.bestWindow.end?String(conditions.bestWindow.end).slice(11,16):'';
   var timing=window?(window+(end?'–'+end:'')):'Check the resort detail for the best weather window.';
   return '<div class="do-ski-day-plan"><div class="do-ski-day-plan-label">Ski day plan</div><div class="do-ski-day-plan-title">Start at '+escapeDoHtml(pick.resort.name||'the recommended resort')+'</div><div class="do-ski-day-plan-copy">'+escapeDoHtml(pick.decision.why||'Conditions are currently the best available match.')+' Best window: '+escapeDoHtml(timing)+'.</div></div>';
+}
+
+function buildSkiOutlook(assessed,d){
+  if(!assessed||!assessed.length)return '';
+  var resorts=assessed.slice().sort(function(a,b){return(Number(b.resort.ssScore)||0)-(Number(a.resort.ssScore)||0);});
+  var weather=Array.isArray(d&&d.weather)?d.weather:[],days=weather.slice(0,3);
+  if(!days.length)days=[{date:'Tomorrow'},{date:'Day 2'},{date:'Day 3'}];
+  var rows=days.map(function(day,index){var pick=resorts[index%resorts.length],date=day.date||day.time||('Day '+(index+1));var label=index===0?'Tomorrow':index===1?'Day 2':'Day 3';var snow=snowHasNumber(day.snowfall||day.snowCm)?' · '+(day.snowfall||day.snowCm)+'cm snow':'';var drive=pick.resort.driveMinutes?' · '+pick.resort.driveMinutes+' min drive':'';return '<div class="do-ski-outlook-row"><span class="do-ski-outlook-day">'+escapeDoHtml(label)+'</span><span><span class="do-ski-outlook-resort">'+escapeDoHtml(pick.resort.name||'Ski area')+'</span><br><span class="do-ski-outlook-note">'+escapeDoHtml(pick.decision.status||'Check conditions')+snow+'</span></span><span class="do-ski-outlook-drive">'+escapeDoHtml(drive?'Move valley'+drive:'Stay / compare')+'</span></div>';}).join('');
+  return '<div class="do-ski-outlook"><div class="do-ski-outlook-label">Next 3 days</div>'+rows+'</div>';
 }
 
 function buildDoSavedPlaceholder(){
