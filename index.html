@@ -762,6 +762,7 @@ html[data-theme="light"] .trip-review-hero,html[data-theme="light"] .trip-review
 .vehicle-reference-copy-btn{padding:3px 6px;font-size:9px;flex-shrink:0}
 .storybook-ski-summary-copy{margin-top:18px;color:#b7b9b0;font-size:12px;line-height:1.55}
 </style>
+<style>.do-ski-day-plan{margin-top:11px;padding:12px 13px;border:1px solid rgba(142,196,213,.24);border-left:3px solid #8ec4d5;border-radius:12px;background:rgba(142,196,213,.07)}.do-ski-day-plan-label{color:#a9d3df;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-day-plan-title{margin-top:4px;color:#f4f3ed;font-family:var(--ui);font-size:15px;font-weight:700}.do-ski-day-plan-copy{margin-top:4px;color:#b7b9b0;font-size:11px;line-height:1.45}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -5010,7 +5011,7 @@ function buildDoOpportunities(d){
   assessed.sort(function(a,b){return groupOrder[a.decision.level]-groupOrder[b.decision.level]||a.index-b.index;});
   var mode=getSkiDisplayMode(meta,snow);
   var heading=mode==='live'?'Where to ski today':mode==='season-watch'?'Season watch':'Ski trip outlook';
-  return readiness+conditions+buildDoDayModeSwitch()+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
+  return readiness+conditions+buildDoDayModeSwitch()+buildSkiDayPlan(assessed,d)+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
     +assessed.map(function(item){return buildDoSkiOpportunity(item.resort,item.index,item.decision);}).join('')+'</div>';
 }
 
@@ -5603,6 +5604,16 @@ function buildDoSkiOpportunity(resort,index,decision){
 
 function buildDoOpportunity(level,status,title,why,when,tab){
   return '<button class="do-opportunity do-'+level+'" type="button" onclick="openDoBrowse(\''+tab+'\')"><div class="do-opportunity-status">'+status+'</div><div class="do-opportunity-title">'+title+'</div><div class="do-opportunity-copy">'+why+'</div><div class="do-opportunity-when">'+when+' →</div></button>';
+}
+
+function buildSkiDayPlan(assessed,d){
+  if(!assessed||!assessed.length)return '';
+  var pick=assessed.find(function(item){return item.decision.level==='go'||item.decision.level==='possible';})||assessed[0];
+  var conditions=d&&d.intelligence&&d.intelligence.conditions||{};
+  var window=conditions.bestWindow&&conditions.bestWindow.start?String(conditions.bestWindow.start).slice(11,16):'';
+  var end=conditions.bestWindow&&conditions.bestWindow.end?String(conditions.bestWindow.end).slice(11,16):'';
+  var timing=window?(window+(end?'–'+end:'')):'Check the resort detail for the best weather window.';
+  return '<div class="do-ski-day-plan"><div class="do-ski-day-plan-label">Ski day plan</div><div class="do-ski-day-plan-title">Start at '+escapeDoHtml(pick.resort.name||'the recommended resort')+'</div><div class="do-ski-day-plan-copy">'+escapeDoHtml(pick.decision.why||'Conditions are currently the best available match.')+' Best window: '+escapeDoHtml(timing)+'.</div></div>';
 }
 
 function buildDoSavedPlaceholder(){
