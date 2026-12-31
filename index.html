@@ -5037,7 +5037,8 @@ function buildDoConditionsSummary(d){
   var slots=d&&d.intelligence&&Array.isArray(d.intelligence.slots)?d.intelligence.slots:[];
   slots.some(function(slot){if(slot&&slot.opportunity&&slot.opportunity.bestWindow&&slot.opportunity.bestWindow.start){best=String(slot.opportunity.bestWindow.start).slice(11,16);return true;}return false;});
   var metrics=conditions&&Array.isArray(conditions.rows)?conditions.rows.map(function(row){var status=String(row.status||'Good');var specific={weather:/dry/i.test(row.label||'')?'Dry':/wet|precip/i.test(row.label||'')?'Wet':'',wind:/light/i.test(row.label||'')?'Light':/moderate/i.test(row.label||'')?'Moderate':'',temperature:/manageable/i.test(row.label||'')?'Manageable':'',readiness:/supports/i.test(row.label||'')?'Supports activity':''}[String(row.key||'')]||status;var cls=/safety/i.test(status)?'is-safety':/watch|caution/i.test(status)?'is-watch':'';return '<div class="do-condition-metric '+cls+'"><span>'+escapeDoHtml(row.label||'Condition')+'</span><strong>'+escapeDoHtml(specific)+'</strong></div>';}).join(''):'';
-  var windowLabel=best?'Best window today · '+best+(bestEnd?'–'+bestEnd:'')+(conditions&&conditions.bestWindow.confidence?' · '+conditions.bestWindow.confidence+' confidence':''):'Conditions detail is not available yet.';
+  var confidence=conditions&&conditions.bestWindow&&conditions.bestWindow.confidence||'';
+  var windowLabel=best?(confidence&&confidence.toLowerCase()!=='high'?'Potentially favourable window · '+best+(bestEnd?'–'+bestEnd:'')+' · forecast confidence '+confidence.toLowerCase():'Best window today · '+best+(bestEnd?'–'+bestEnd:'')+(confidence?' · '+confidence+' confidence':'')):'Conditions detail is not available yet.';
   return '<div class="do-conditions-summary"><div><span class="do-section-label">Today’s conditions</span><strong>'+escapeDoHtml(band)+'</strong></div>'+(metrics?'<div class="do-conditions-metrics">'+metrics+'</div>':'')+'<div class="do-conditions-window">'+escapeDoHtml(windowLabel)+'</div></div>';
 }
 
@@ -5625,7 +5626,10 @@ function buildSkiDayPlan(assessed,d){
   var window=conditions.bestWindow&&conditions.bestWindow.start?String(conditions.bestWindow.start).slice(11,16):'';
   var end=conditions.bestWindow&&conditions.bestWindow.end?String(conditions.bestWindow.end).slice(11,16):'';
   var timing=window?(window+(end?'–'+end:'')):'Check the resort detail for the best weather window.';
-  return '<div class="do-ski-day-plan"><div class="do-ski-day-plan-label">Ski day plan</div><div class="do-ski-day-plan-title">Start at '+escapeDoHtml(pick.resort.name||'the recommended resort')+'</div><div class="do-ski-day-plan-copy">'+escapeDoHtml(pick.decision.why||'Conditions are currently the best available match.')+' Best window: '+escapeDoHtml(timing)+'.</div></div>';
+  var confidence=conditions.bestWindow&&conditions.bestWindow.confidence||'';
+  var windowText=confidence&&confidence.toLowerCase()!=='high'?'Potentially favourable window: '+timing+'. Forecast confidence '+confidence.toLowerCase()+'.':'Best window: '+timing+'.';
+  var caution=pick.decision.level==='not-today'?'Caution: '+(pick.decision.why||'Conditions may change the decision.'):'Caution: check summit wind, pass status and the latest bulletin before setting out.';
+  return '<div class="do-ski-day-plan"><div class="do-ski-day-plan-label">Ski day plan</div><div class="do-ski-day-plan-title">Recommendation: start at '+escapeDoHtml(pick.resort.name||'the recommended resort')+'</div><div class="do-ski-day-plan-copy"><strong>Evidence:</strong> '+escapeDoHtml(pick.decision.why||'Conditions are currently the best available match.')+' '+escapeDoHtml(windowText)+'<br><strong>Caution:</strong> '+escapeDoHtml(caution.replace(/^Caution:\s*/,'')||'Check the latest conditions before departure.')+'</div></div>';
 }
 
 function buildSkiOutlook(assessed,d){
@@ -5633,7 +5637,7 @@ function buildSkiOutlook(assessed,d){
   var resorts=assessed.slice().sort(function(a,b){return(Number(b.resort.ssScore)||0)-(Number(a.resort.ssScore)||0);});
   var weather=Array.isArray(d&&d.weather)?d.weather:[],days=weather.slice(0,3);
   if(!days.length)days=[{date:'Tomorrow'},{date:'Day 2'},{date:'Day 3'}];
-  var rows=days.map(function(day,index){var pick=resorts[index%resorts.length],date=day.date||day.time||('Day '+(index+1));var label=index===0?'Tomorrow':index===1?'Day 2':'Day 3';var snow=snowHasNumber(day.snowfall||day.snowCm)?' · '+(day.snowfall||day.snowCm)+'cm snow':'';var drive=pick.resort.driveMinutes?' · '+pick.resort.driveMinutes+' min drive':'';return '<div class="do-ski-outlook-row"><span class="do-ski-outlook-day">'+escapeDoHtml(label)+'</span><span><span class="do-ski-outlook-resort">'+escapeDoHtml(pick.resort.name||'Ski area')+'</span><br><span class="do-ski-outlook-note">'+escapeDoHtml(pick.decision.status||'Check conditions')+snow+'</span></span><span class="do-ski-outlook-drive">'+escapeDoHtml(drive?'Move valley'+drive:'Stay / compare')+'</span></div>';}).join('');
+  var rows=days.map(function(day,index){var pick=resorts[index%resorts.length],date=day.date||day.time||('Day '+(index+1));var label=index===0?"Tomorrow's opportunity":'Best option for Day '+(index+1);var snow=snowHasNumber(day.snowfall||day.snowCm)?' · '+(day.snowfall||day.snowCm)+'cm snow':'';var drive=pick.resort.driveMinutes?' · '+pick.resort.driveMinutes+' min drive':'';var reason=index===0?'Conditions currently make this the strongest next option.': 'Conditions and the planned journey make this a useful alternative.';return '<div class="do-ski-outlook-row"><span class="do-ski-outlook-day">'+escapeDoHtml(label)+'</span><span><span class="do-ski-outlook-resort">'+escapeDoHtml(pick.resort.name||'Ski area')+'</span><br><span class="do-ski-outlook-note">'+escapeDoHtml(reason+snow)+'</span></span><span class="do-ski-outlook-drive">'+escapeDoHtml(drive?'Move valley'+drive:'Stay / compare')+'</span></div>';}).join('');
   return '<div class="do-ski-outlook"><div class="do-ski-outlook-label">Next 3 days</div>'+rows+'</div>';
 }
 
