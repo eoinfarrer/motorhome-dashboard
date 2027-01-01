@@ -2467,7 +2467,15 @@ function buildJourneyMomentPoint(memory){
   var info=momentTypeInfo(memory.type),title=escapeDoHtml(memory.title||memory.comment||info[1]);
   var meta=[memory.locationName||memory.accommodation||'',memory.comment&&memory.comment!==memory.title?memory.comment:''].filter(Boolean).map(escapeDoHtml).join(' · ');
   var visual=memory.thumbnailDriveId?'<img class="moment-card-thumbnail" alt="" data-memory-thumbnail="'+escapeDoHtml(String(memory.memoryId||''))+'" data-thumbnail-version="'+escapeDoHtml(String(memory.thumbnailUpdatedAt||''))+'">':'<div class="journey-activity-icon" style="color:'+info[2]+'">'+info[0]+'</div>';
-  return '<div class="journey-point journey-moment-point is-complete"><div class="journey-moment-card">'+visual+'<div><div class="journey-activity-name">'+title+'</div>'+(meta?'<div class="journey-activity-meta">'+meta+'</div>':'')+'</div><span class="trip-review-rating">'+'★'.repeat(Number(memory.rating)||0)+'</span></div></div>';
+  var possible=(typeof currentData!=='undefined'&&currentData&&Array.isArray(currentData.experiences)?currentData.experiences:[]).find(function(experience){return String(experience.actualDate||experience.plannedDate||'').slice(0,10)===String(memory.date||memory.timestamp||'').slice(0,10)&&experience.status!=='cancelled';});
+  var prompt=possible&&!((possible.momentIds||[]).indexOf(memory.memoryId)>-1)?'<div class="journey-experience-match">Possible Experience: '+escapeDoHtml(possible.title||'Trip experience')+' <button type="button" onclick="associateJourneyMoment(\''+escapeDoHtml(possible.experienceId)+'\',\''+escapeDoHtml(memory.memoryId||'')+'\',this)">Associate</button><button type="button" onclick="this.parentElement.remove()">Dismiss</button></div>':'';
+  return '<div class="journey-point journey-moment-point is-complete"><div class="journey-moment-card">'+visual+'<div><div class="journey-activity-name">'+title+'</div>'+(meta?'<div class="journey-activity-meta">'+meta+'</div>':'')+'</div><span class="trip-review-rating">'+'★'.repeat(Number(memory.rating)||0)+'</span>'+prompt+'</div></div>';
+}
+
+async function associateJourneyMoment(experienceId,momentId,button){
+  if(!experienceId||!momentId||typeof currentData==='undefined'||!currentData)return;
+  button.disabled=true;button.textContent='Saving…';
+  try{var result=await fetchAudreyJson(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'link_experience_moment',tripId:currentData.meta.tripName,experienceId:experienceId,momentId:momentId})});if(!result||!result.experience)throw new Error('Could not associate Moment');currentData.experiences=(currentData.experiences||[]).map(function(item){return item.experienceId===experienceId?result.experience:item;});button.parentElement.textContent='✓ Associated with '+(result.experience.title||'Experience');}catch(error){button.disabled=false;button.textContent='Associate';console.warn('Moment association failed',error);}
 }
 
 function journeyTimelineKind(type){
