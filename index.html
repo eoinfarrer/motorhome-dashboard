@@ -3684,6 +3684,7 @@ function buildSnowSection(snow, meta, itin, options) {
  
   // ── Per-resort collapsible cards ─────────────────────────────
   var resortsHtml = snow.resorts.map(function(r, idx) {
+    var assessment = getSharedSkiAssessment(r, meta && meta.travellerContext);
  
     // Score colour
     var scoreColor = r.ssScore >= 80 ? 'var(--frost)'
@@ -3739,6 +3740,7 @@ function buildSnowSection(snow, meta, itin, options) {
       +(r.elevationM?r.elevationM.toLocaleString()+'m':'')
       +(hasDepth?' &middot; '+r.snowDepthCm+'cm base':'')
       +(r.statusLabel?' &middot; '+r.statusLabel:'')
+      +' &middot; '+assessment.status
       +(r.ssRating?' &middot; '+r.ssRating:'')
       +'</div></div>'
       // Score chip
@@ -5019,7 +5021,7 @@ function buildDoOpportunities(d){
   var groupOrder={go:0,possible:1,check:2,'not-today':3};
   // Stable sorting groups the existing configured collection without claiming
   // that snow depth or score creates an objective resort ranking.
-  var assessed=resorts.map(function(resort,index){return{resort:resort,index:index,decision:applyDoReadinessToDecision(getDoSkiDecision(resort),d&&d.travellerContext)};});
+  var assessed=resorts.map(function(resort,index){var shared=getSharedSkiAssessment(resort,d&&d.travellerContext);shared.index=index;shared.decision=applyDoReadinessToDecision(shared.decision,d&&d.travellerContext);return shared;});
   assessed.sort(function(a,b){return groupOrder[a.decision.level]-groupOrder[b.decision.level]||a.index-b.index;});
   var mode=getSkiDisplayMode(meta,snow);
   var heading=mode==='live'?'Where to ski today':mode==='season-watch'?'Season watch':'Ski trip outlook';
@@ -5599,6 +5601,10 @@ function getDoSkiDecision(resort){
   if(hasScore&&score>=60)return{level:'possible',status:'POSSIBLE',why:resort.ssTagline||'Resort data supports skiing, with conditions to check.',when:defaultWhen};
   if(hasScore||snowDepth)return{level:'check',status:'CHECK CONDITIONS',why:resort.ssTagline||'Resort conditions look encouraging.',when:defaultWhen};
   return{level:'check',status:'CHECK CONDITIONS',why:'Current resort data is incomplete.',when:defaultWhen};
+}
+function getSharedSkiAssessment(resort,travellerContext){
+  var decision=getDoSkiDecision(resort||{});
+  return{resort:resort, status:decision.level==='not-today'?'NOT_TODAY':decision.level==='go'?'GO':decision.level==='possible'?'CAUTION':decision.level==='check'?'UNKNOWN':'UNKNOWN', confidence:decision.level==='check'?'LOW':'MEDIUM', reasons:[decision.why||''], decision:decision};
 }
 
 function buildDoSkiOpportunity(resort,index,decision){
