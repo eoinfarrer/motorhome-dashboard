@@ -5584,7 +5584,7 @@ function buildDoLocalPlace(place){
   return '<'+tag+' class="do-opportunity do-check do-local-place"'+attrs+' title="'+escapeDoHtml(place.access&&place.access.evidence||'')+'"><div class="do-local-place-main"><div class="do-opportunity-status">'+(groupLabels[group]||labels[category]||'EXPLORE')+'</div><div class="do-opportunity-title">'+escapeDoHtml(place.name||'Local place')+'</div>'
     +(place.summary?'<div class="do-opportunity-copy">'+escapeDoHtml(place.summary)+'</div>':'')
     +(evidence.length?'<div class="do-opportunity-when">'+escapeDoHtml(evidence.join(' · '))+(url?' · Open →':'')+'</div>':'')
-    +(signals.length?'<div class="do-source-signals">'+signals.map(function(signal,index){var cls=index===0&&place.access?'do-access-signal do-access-'+escapeDoHtml(place.access.level||'unknown'):'do-source-signal';return '<span class="'+cls+'">'+escapeDoHtml(signal)+'</span>';}).join('')+'</div>':'')+'</div>'
+    +(signals.length?'<div class="do-source-signals">'+signals.map(function(signal,index){var cls=index===0&&place.access?'do-access-signal do-access-'+escapeDoHtml(place.access.level||'unknown'):'do-source-signal';return '<span class="'+cls+'">'+escapeDoHtml(signal)+'</span>';}).join('')+'</div>':'')+'<span class="do-experience-save" role="button" tabindex="0" onclick="event.stopPropagation();saveGenericDoExperience('+JSON.stringify(String(place.name||'Local place'))+',\''+escapeDoHtml(category||'local')+'\')">＋ Save to trip</span></div>'
     +(image?'<img class="do-local-place-image" src="'+escapeDoHtml(image)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</'+tag+'>';
 }
 
@@ -5661,7 +5661,13 @@ async function saveDoExperience(index){
 }
 
 function buildDoOpportunity(level,status,title,why,when,tab){
-  return '<button class="do-opportunity do-'+level+'" type="button" onclick="openDoBrowse(\''+tab+'\')"><div class="do-opportunity-status">'+status+'</div><div class="do-opportunity-title">'+title+'</div><div class="do-opportunity-copy">'+why+'</div><div class="do-opportunity-when">'+when+' →</div></button>';
+  return '<button class="do-opportunity do-'+level+'" type="button" onclick="openDoBrowse(\''+tab+'\')"><div class="do-opportunity-status">'+status+'</div><div class="do-opportunity-title">'+title+'</div><div class="do-opportunity-copy">'+why+'</div><div class="do-opportunity-when">'+when+' →</div><span class="do-experience-save" role="button" tabindex="0" onclick="event.stopPropagation();saveGenericDoExperience('+JSON.stringify(String(title||'Opportunity'))+',\''+escapeDoHtml(tab||'general')+'\')">＋ Save to trip</span></button>';
+}
+
+async function saveGenericDoExperience(title,category){
+  if(typeof currentData==='undefined'||!currentData||!currentData.meta)return;
+  var rows=Array.isArray(currentData.itinerary)?currentData.itinerary:[],today=rows.find(function(row){return row.isToday;})||rows[0]||{};
+  try{var result=await fetchAudreyJson(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'create_experience',tripId:currentData.meta.tripName,title:title,category:category,plannedDate:today.date||null,status:'planned',recommendationSnapshot:{title:title,category:category}})});if(!result||!result.experience)throw new Error('Could not save Experience');currentData.experiences=currentData.experiences||[];currentData.experiences.push(result.experience);}catch(error){console.warn('Experience save failed',error);}
 }
 
 function buildSkiDayPlan(assessed,d){
