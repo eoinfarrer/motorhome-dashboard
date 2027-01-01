@@ -764,7 +764,7 @@ html[data-theme="light"] .trip-review-hero,html[data-theme="light"] .trip-review
 </style>
 <style>.do-ski-day-plan{margin-top:11px;padding:12px 13px;border:1px solid rgba(142,196,213,.24);border-left:3px solid #8ec4d5;border-radius:12px;background:rgba(142,196,213,.07)}.do-ski-day-plan-label{color:#a9d3df;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-day-plan-title{margin-top:4px;color:#f4f3ed;font-family:var(--ui);font-size:15px;font-weight:700}.do-ski-day-plan-copy{margin-top:4px;color:#b7b9b0;font-size:11px;line-height:1.45}</style>
 <style>.do-ski-outlook{margin-top:11px;padding:12px 13px;border:1px solid rgba(203,184,143,.24);border-left:3px solid #cbb88f;border-radius:12px;background:rgba(203,184,143,.07)}.do-ski-outlook-label{color:#d8c79f;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-outlook-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);color:#c7c8c1;font-size:10px}.do-ski-outlook-row:first-of-type{margin-top:6px}.do-ski-outlook-day{color:#f4f3ed;font-weight:700}.do-ski-outlook-resort{color:#f4f3ed;font-family:var(--ui);font-size:12px;font-weight:700}.do-ski-outlook-note{color:#b7b9b0;font-size:9px}.do-ski-outlook-drive{color:#a9d3df;font-size:9px;text-align:right}</style>
-<style>.do-experience-save{display:inline-block;margin-top:8px;color:#a9d3df;font:9px var(--mono);cursor:pointer}</style>
+<style>.do-experience-save{display:inline-block;margin-top:8px;color:#a9d3df;font:9px var(--mono);cursor:pointer}.do-ski-plan-date{display:flex;align-items:center;gap:7px;margin-top:9px;color:#b7b9b0;font:10px var(--mono)}.do-ski-plan-date select{padding:4px 7px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:#202520;color:#f4f3ed;font:10px var(--mono)}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -5007,6 +5007,12 @@ function buildDoDayModeSwitch(){
     +'<button class="do-context-button'+(currentDoDayMode==='ski'?' is-active':'')+'" type="button" data-do-day-mode="ski" aria-pressed="'+(currentDoDayMode==='ski')+'" onclick="setDoDayMode(\'ski\')">⛷ Ski today</button>'
     +'<button class="do-context-button'+(currentDoDayMode==='explore'?' is-active':'')+'" type="button" data-do-day-mode="explore" aria-pressed="'+(currentDoDayMode==='explore')+'" onclick="setDoDayMode(\'explore\')">📍 Explore today</button></div>';
 }
+function buildSkiPlanDatePicker(d){
+  var rows=Array.isArray(d&&d.itinerary)?d.itinerary:[],dates=[];rows.forEach(function(row){if(row.date&&dates.indexOf(row.date)<0)dates.push(row.date);});
+  if(!dates.length)return '';
+  var selected=rows.find(function(row){return row.isToday;});selected=selected&&selected.date||dates[0];
+  return '<label class="do-ski-plan-date">Plan for <select id="do-ski-plan-date"><option value="'+escapeDoHtml(selected)+'">'+escapeDoHtml(selected)+'</option>'+dates.filter(function(date){return date!==selected;}).slice(0,4).map(function(date){return'<option value="'+escapeDoHtml(date)+'">'+escapeDoHtml(date)+'</option>';}).join('')+'</select></label>';
+}
 
 function buildDoOpportunities(d){
   var meta=d&&d.meta||{},snow=d&&d.snowStatus,resorts=snow&&snow.resorts?snow.resorts:[],skiTrip=isSkiTrip(d);
@@ -5028,7 +5034,7 @@ function buildDoOpportunities(d){
   assessed.sort(function(a,b){return groupOrder[a.decision.level]-groupOrder[b.decision.level]||a.index-b.index;});
   var mode=getSkiDisplayMode(meta,snow);
   var heading=mode==='live'?'Where to ski today':mode==='season-watch'?'Season watch':'Ski trip outlook';
-  return readiness+conditions+buildDoDayModeSwitch()+buildSkiDayPlan(assessed,d)+buildSkiOutlook(assessed,d)+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
+  return readiness+conditions+buildDoDayModeSwitch()+buildSkiPlanDatePicker(d)+buildSkiDayPlan(assessed,d)+buildSkiOutlook(assessed,d)+'<div class="do-ski-heading">'+heading+'</div><div class="do-opportunities">'
     +assessed.map(function(item){return buildDoSkiOpportunity(item.resort,item.index,item.decision);}).join('')+'</div>';
 }
 
@@ -5627,10 +5633,10 @@ function buildDoSkiOpportunity(resort,index,decision){
 async function saveDoExperience(index){
   var resorts=currentData&&currentData.snowStatus&&currentData.snowStatus.resorts||[],resort=resorts[index];
   if(!resort||!currentData||!currentData.meta)return;
-  var itinerary=Array.isArray(currentData.itinerary)?currentData.itinerary:[],today=itinerary.find(function(row){return row.isToday;})||itinerary[0]||{};
+  var itinerary=Array.isArray(currentData.itinerary)?currentData.itinerary:[],today=itinerary.find(function(row){return row.isToday;})||itinerary[0]||{},datePicker=document.getElementById('do-ski-plan-date'),plannedDate=datePicker&&datePicker.value||today.date||null;
   var button=event&&event.currentTarget; if(button)button.textContent='Saving…';
   try{
-    var result=await fetchAudreyJson(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'create_experience',tripId:currentData.meta.tripName,title:'Skiing '+(resort.name||'ski area'),category:'ski',location:resort.name||'',plannedDate:today.date||null,status:'planned',recommendationSnapshot:{title:'Skiing '+(resort.name||'ski area'),evidence:[resort.ssTagline||'',resort.fitment||''].filter(Boolean)}})});
+    var result=await fetchAudreyJson(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'create_experience',tripId:currentData.meta.tripName,title:'Skiing '+(resort.name||'ski area'),category:'ski',location:resort.name||'',plannedDate:plannedDate,status:'planned',recommendationSnapshot:{title:'Skiing '+(resort.name||'ski area'),evidence:[resort.ssTagline||'',resort.fitment||''].filter(Boolean)}})});
     if(!result||!result.experience)throw new Error(result&&result.error||'Could not save Experience');
     currentData.experiences=currentData.experiences||[];currentData.experiences.push(result.experience);
     if(button)button.textContent='✓ Saved to trip';
