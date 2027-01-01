@@ -764,6 +764,7 @@ html[data-theme="light"] .trip-review-hero,html[data-theme="light"] .trip-review
 </style>
 <style>.do-ski-day-plan{margin-top:11px;padding:12px 13px;border:1px solid rgba(142,196,213,.24);border-left:3px solid #8ec4d5;border-radius:12px;background:rgba(142,196,213,.07)}.do-ski-day-plan-label{color:#a9d3df;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-day-plan-title{margin-top:4px;color:#f4f3ed;font-family:var(--ui);font-size:15px;font-weight:700}.do-ski-day-plan-copy{margin-top:4px;color:#b7b9b0;font-size:11px;line-height:1.45}</style>
 <style>.do-ski-outlook{margin-top:11px;padding:12px 13px;border:1px solid rgba(203,184,143,.24);border-left:3px solid #cbb88f;border-radius:12px;background:rgba(203,184,143,.07)}.do-ski-outlook-label{color:#d8c79f;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-outlook-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);color:#c7c8c1;font-size:10px}.do-ski-outlook-row:first-of-type{margin-top:6px}.do-ski-outlook-day{color:#f4f3ed;font-weight:700}.do-ski-outlook-resort{color:#f4f3ed;font-family:var(--ui);font-size:12px;font-weight:700}.do-ski-outlook-note{color:#b7b9b0;font-size:9px}.do-ski-outlook-drive{color:#a9d3df;font-size:9px;text-align:right}</style>
+<style>.do-experience-save{display:inline-block;margin-top:8px;color:#a9d3df;font:9px var(--mono);cursor:pointer}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -5620,7 +5621,20 @@ function buildDoSkiOpportunity(resort,index,decision){
   if(resort.surfaceCondition)evidence.push(resort.surfaceCondition);
   return '<button class="do-opportunity do-'+decision.level+'" type="button" onclick="openDoSkiResort('+index+')"><div class="do-opportunity-status">'+decision.status+'</div><div class="do-opportunity-title">'+(resort.name||'Ski area')+'</div>'
     +(evidence.length?'<div class="do-opportunity-copy">'+evidence.join(' · ')+'</div>':'')
-    +'<div class="do-opportunity-when">'+decision.why+' · View resort →</div></button>';
+    +'<div class="do-opportunity-when">'+decision.why+' · View resort →</div><span class="do-experience-save" role="button" tabindex="0" onclick="event.stopPropagation();saveDoExperience('+index+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();event.stopPropagation();saveDoExperience('+index+')}">＋ Save to trip</span></button>';
+}
+
+async function saveDoExperience(index){
+  var resorts=currentData&&currentData.snowStatus&&currentData.snowStatus.resorts||[],resort=resorts[index];
+  if(!resort||!currentData||!currentData.meta)return;
+  var itinerary=Array.isArray(currentData.itinerary)?currentData.itinerary:[],today=itinerary.find(function(row){return row.isToday;})||itinerary[0]||{};
+  var button=event&&event.currentTarget; if(button)button.textContent='Saving…';
+  try{
+    var result=await fetchAudreyJson(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'create_experience',tripId:currentData.meta.tripName,title:'Skiing '+(resort.name||'ski area'),category:'ski',location:resort.name||'',plannedDate:today.date||null,status:'planned',recommendationSnapshot:{title:'Skiing '+(resort.name||'ski area'),evidence:[resort.ssTagline||'',resort.fitment||''].filter(Boolean)}})});
+    if(!result||!result.experience)throw new Error(result&&result.error||'Could not save Experience');
+    currentData.experiences=currentData.experiences||[];currentData.experiences.push(result.experience);
+    if(button)button.textContent='✓ Saved to trip';
+  }catch(error){if(button)button.textContent='＋ Save to trip';console.warn('Experience save failed',error);}
 }
 
 function buildDoOpportunity(level,status,title,why,when,tab){
