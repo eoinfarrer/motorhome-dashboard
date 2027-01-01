@@ -765,7 +765,7 @@ html[data-theme="light"] .trip-review-hero,html[data-theme="light"] .trip-review
 <style>.do-ski-day-plan{margin-top:11px;padding:12px 13px;border:1px solid rgba(142,196,213,.24);border-left:3px solid #8ec4d5;border-radius:12px;background:rgba(142,196,213,.07)}.do-ski-day-plan-label{color:#a9d3df;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-day-plan-title{margin-top:4px;color:#f4f3ed;font-family:var(--ui);font-size:15px;font-weight:700}.do-ski-day-plan-copy{margin-top:4px;color:#b7b9b0;font-size:11px;line-height:1.45}</style>
 <style>.do-ski-outlook{margin-top:11px;padding:12px 13px;border:1px solid rgba(203,184,143,.24);border-left:3px solid #cbb88f;border-radius:12px;background:rgba(203,184,143,.07)}.do-ski-outlook-label{color:#d8c79f;font-size:9px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.do-ski-outlook-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);color:#c7c8c1;font-size:10px}.do-ski-outlook-row:first-of-type{margin-top:6px}.do-ski-outlook-day{color:#f4f3ed;font-weight:700}.do-ski-outlook-resort{color:#f4f3ed;font-family:var(--ui);font-size:12px;font-weight:700}.do-ski-outlook-note{color:#b7b9b0;font-size:9px}.do-ski-outlook-drive{color:#a9d3df;font-size:9px;text-align:right}</style>
 <style>.do-experience-save{display:inline-block;margin-top:8px;color:#a9d3df;font:9px var(--mono);cursor:pointer}.do-ski-plan-date{display:flex;align-items:center;gap:7px;margin-top:9px;color:#b7b9b0;font:10px var(--mono)}.do-ski-plan-date select{padding:4px 7px;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:#202520;color:#f4f3ed;font:10px var(--mono)}</style>
-<style>.journey-experience-match{grid-column:1/-1;margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);color:#cbb88f;font:9px var(--mono)}.journey-experience-match button{margin-left:7px;border:1px solid rgba(203,184,143,.35);border-radius:5px;background:rgba(203,184,143,.1);color:#ead8ac;font:9px var(--mono);cursor:pointer}</style>
+<style>.journey-experience-match{grid-column:1/-1;margin-top:7px;padding-top:7px;border-top:1px solid rgba(255,255,255,.08);color:#cbb88f;font:9px var(--mono)}.journey-experience-match button{margin-left:7px;border:1px solid rgba(203,184,143,.35);border-radius:5px;background:rgba(203,184,143,.1);color:#ead8ac;font:9px var(--mono);cursor:pointer}.journey-experience-card{border-left:3px solid #cbb88f!important;background:rgba(203,184,143,.08)!important}.journey-experience-icon{font-size:17px}</style>
 </head>
 <body>
 <div class="app-shell">
@@ -1779,6 +1779,10 @@ function buildJourneyRouteDetails(points){
     }).join('')+'</details>';
 }
 
+function journeyExperienceIcon(category){
+  var key=String(category||'').toLowerCase();
+  if(/ski|snow/.test(key))return'⛷️'; if(/cycl|bike|ride/.test(key))return'🚴'; if(/walk|hike|trail/.test(key))return'🥾'; if(/food|lunch|drink|restaurant/.test(key))return'🍽️'; if(/local|discover|event/.test(key))return'📍'; return'✨';
+}
 function buildJourneyTrip(d,fc){
   var meta=d.meta||{},itin=d.itinerary||[],rt=d.runningTotal;
   var completed=meta.tripStatus==='POST_TRIP';
@@ -1811,7 +1815,7 @@ function buildJourneyTrip(d,fc){
       var dayExperiences=Array.isArray(d.experiences)?d.experiences.filter(function(experience){return String(experience.actualDate||experience.plannedDate||'').slice(0,10)===row.date;}):[];
       dayActivities.sort(function(a,b){return new Date(a.startDate||a.timestamp||0)-new Date(b.startDate||b.timestamp||0);}).forEach(function(activity){html+=buildJourneyActivityPoint(activity);});
       dayMemories.sort(function(a,b){return new Date(a.timestamp||0)-new Date(b.timestamp||0);}).forEach(function(memory){html+=buildJourneyMomentPoint(memory);});
-      dayExperiences.forEach(function(experience){var state=experience.status==='completed'?'is-complete':'';var meta=[experience.status||'suggested',experience.momentIds&&experience.momentIds.length?experience.momentIds.length+' Moment'+(experience.momentIds.length===1?'':'s'):''].filter(Boolean).join(' · ');html+='<div class="journey-point journey-experience-point '+state+'"><div class="journey-point-card"><div class="journey-point-type">Experience</div><div class="journey-point-title">'+escapeDoHtml(experience.title||'Trip experience')+'</div><div class="journey-point-meta">'+escapeDoHtml(meta)+'</div></div></div>';});
+      dayExperiences.forEach(function(experience){var state=experience.status==='completed'?'is-complete':'';var meta=[experience.status||'suggested',experience.momentIds&&experience.momentIds.length?experience.momentIds.length+' Moment'+(experience.momentIds.length===1?'':'s'):''].filter(Boolean).join(' · ');html+='<div class="journey-point journey-experience-point '+state+'"><div class="journey-point-card journey-experience-card"><div class="journey-activity-icon journey-experience-icon">'+journeyExperienceIcon(experience.category)+'</div><div><div class="journey-point-type">Experience · '+escapeDoHtml(experience.category||'general')+'</div><div class="journey-point-title">'+escapeDoHtml(experience.title||'Trip experience')+'</div><div class="journey-point-meta">'+escapeDoHtml(meta)+'</div></div></div></div>';});
       html+=buildDailyStoryPoint(d,row.date,dayRows,completed);
     }
   });
