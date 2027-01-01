@@ -1806,8 +1806,10 @@ function buildJourneyTrip(d,fc){
       var dayNumber=tripDayNumber(d,row.date);
       var dayActivities=d.activities&&Array.isArray(d.activities.tripItems)?d.activities.tripItems.filter(function(activity){return(activity.tripDate||activity.date)===row.date;}):[];
       var dayMemories=d.memories&&Array.isArray(d.memories.items)?d.memories.items.filter(function(memory){return String(memory.date||memory.timestamp||'').slice(0,10)===row.date||Number(memory.tripDay)===dayNumber;}):[];
+      var dayExperiences=Array.isArray(d.experiences)?d.experiences.filter(function(experience){return String(experience.actualDate||experience.plannedDate||'').slice(0,10)===row.date;}):[];
       dayActivities.sort(function(a,b){return new Date(a.startDate||a.timestamp||0)-new Date(b.startDate||b.timestamp||0);}).forEach(function(activity){html+=buildJourneyActivityPoint(activity);});
       dayMemories.sort(function(a,b){return new Date(a.timestamp||0)-new Date(b.timestamp||0);}).forEach(function(memory){html+=buildJourneyMomentPoint(memory);});
+      dayExperiences.forEach(function(experience){var state=experience.status==='completed'?'is-complete':'';var meta=[experience.status||'suggested',experience.momentIds&&experience.momentIds.length?experience.momentIds.length+' Moment'+(experience.momentIds.length===1?'':'s'):''].filter(Boolean).join(' · ');html+='<div class="journey-point journey-experience-point '+state+'"><div class="journey-point-card"><div class="journey-point-type">Experience</div><div class="journey-point-title">'+escapeDoHtml(experience.title||'Trip experience')+'</div><div class="journey-point-meta">'+escapeDoHtml(meta)+'</div></div></div>';});
       html+=buildDailyStoryPoint(d,row.date,dayRows,completed);
     }
   });
