@@ -5014,7 +5014,7 @@ function doSceneStyle(scene){
 }
 
 function buildDoLocalOpportunities(winterExplore){
-  return '<div class="do-today-pick" id="do-today-pick"><div class="do-today-pick-loading"><strong>BUILDING TODAY’S PICK</strong><br>Balancing conditions, readiness and worthwhile things nearby.</div></div>'
+  return (typeof currentData!=='undefined'&&currentData?buildSkiPlanDatePicker(currentData):'')+'<div class="do-today-pick" id="do-today-pick"><div class="do-today-pick-loading"><strong>BUILDING TODAY’S PICK</strong><br>Balancing conditions, readiness and worthwhile things nearby.</div></div>'
     +'<div class="do-local-heading"><div class="do-ski-heading">'+(winterExplore?'Explore from your stay':'Around your itinerary')+'</div><div class="do-opportunity-status" id="do-local-context">PLANNING</div></div>'
     +'<div class="do-context-switch" role="group" aria-label="Place suggestions for itinerary stops">'
     +'<button class="do-context-button'+(currentDoPlaceContext==='now'?' is-active':'')+'" type="button" data-do-context="now" aria-pressed="'+(currentDoPlaceContext==='now')+'" onclick="setDoLocalContext(\'now\')">'+(winterExplore?'This stay':'This stop')+'</button>'
@@ -5528,7 +5528,7 @@ function renderDoTodayRecommendation(d,result){
   var pick=buildDoTodayRecommendation(d,result);
   if(!pick){container.innerHTML='';return;}
   var url=safeDoUrl(pick.url),tag=url?'a':'div',attrs=url?' href="'+escapeDoHtml(url)+'" target="_blank" rel="noopener"':'';
-  var primary='<'+tag+' class="do-today-pick-card"'+attrs+'><div class="do-today-pick-label">'+escapeDoHtml(pick.label)+(pick.confidence?' · '+escapeDoHtml(pick.confidence)+' confidence':'')+'</div><div class="do-today-pick-title">'+escapeDoHtml(pick.title)+'</div><div class="do-today-pick-copy">'+escapeDoHtml(pick.copy)+(url?' Open →':'')+'</div><div class="do-today-pick-why">Why: '+escapeDoHtml(pick.reasons.join(' · '))+'</div></'+tag+'>';
+  var primary='<'+tag+' class="do-today-pick-card"'+attrs+'><div class="do-today-pick-label">'+escapeDoHtml(pick.label)+(pick.confidence?' · '+escapeDoHtml(pick.confidence)+' confidence':'')+'</div><div class="do-today-pick-title">'+escapeDoHtml(pick.title)+'</div><div class="do-today-pick-copy">'+escapeDoHtml(pick.copy)+(url?' Open →':'')+'</div><div class="do-today-pick-why">Why: '+escapeDoHtml(pick.reasons.join(' · '))+'</div><span class="do-experience-save" role="button" tabindex="0" onclick="event.stopPropagation();saveGenericDoExperience('+JSON.stringify(String(pick.title||'Today\'s pick'))+',\'local\')">＋ Save to trip</span></'+tag+'>';
   var alternatives=(pick.adaptive||[]).map(function(option){
     var optionUrl=safeDoUrl(option.url),optionTag=optionUrl?'a':'div',optionAttrs=optionUrl?' href="'+escapeDoHtml(optionUrl)+'" target="_blank" rel="noopener"':'';
     return'<'+optionTag+' class="do-today-pick-card do-today-adaptive-card"'+optionAttrs+'><div class="do-today-pick-label">'+escapeDoHtml(option.label)+'</div><div class="do-today-pick-title">'+escapeDoHtml(option.title)+'</div><div class="do-today-pick-copy">'+escapeDoHtml(option.copy)+(optionUrl?' Open →':'')+'</div><div class="do-today-pick-why">Why: '+escapeDoHtml(option.reasons.join(' · '))+'</div></'+optionTag+'>';
